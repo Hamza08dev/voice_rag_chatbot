@@ -58,11 +58,11 @@ This system implements an end-to-end voice-based RAG pipeline that:
 
 3. **Embedding**: Each chunk is embedded using `all-mpnet-base-v2` via the `sentence-transformers` library, generating 768-dimensional vectors that capture semantic meaning for retrieval.
 
-4. **Indexing**: Embeddings are stored in a FAISS HNSW index with metadata (chunk text, position) saved separately. The index is built once and persisted to disk for reuse.
+4. **Indexing**: Embeddings are stored in a FAISS HNSW index with metadata (chunk text, position) saved separately. 
 
 5. **Query Processing**: User queries (translated to English) are embedded using the same model, then searched against the FAISS index using approximate nearest neighbor search to retrieve top-k most similar chunks.
 
-6. **Generation**: Retrieved chunks are combined with the query using a RAG prompt template and sent to the Cohere LLM API, which generates the final answer based on the provided context.
+6. **Generation**: Retrieved chunks are combined with the query using a RAG prompt template and sent to the Cohere LLM API.
 
 ## Design Justifications
 
@@ -82,7 +82,7 @@ Wikipedia articles often contain information that spans paragraph boundaries (e.
 
 ### Vector Database: FAISS HNSW
 
-FAISS was chosen for its simplicity - it runs entirely locally without requiring database servers, unlike ChromaDB or Weaviate which need separate services. HNSW indexing provides fast approximate nearest neighbor search (10-100x faster than exact search) with minimal accuracy loss (<5% recall difference). 
+FAISS was selected as the vector database because it provides efficient semantic similarity search while keeping the system lightweight and easy to reproduce. Unlike vector databases such as ChromaDB or Weaviate, FAISS does not require running a separate server or managing additional services, which reduces setup complexity and avoids environment-related issues. This makes it particularly suitable for a small, self-contained RAG pipeline where the focus is on retrieval quality rather than distributed deployment.
 
 ### ASR Model: IndicConformer via Hugging Face
 
