@@ -1,6 +1,6 @@
 # Voice-Enabled RAG Chatbot
 
-A production-quality prototype of a voice-enabled Retrieval-Augmented Generation (RAG) system with a modern, ChatGPT-like interface. The system processes voice input in Indian languages, translates to English, retrieves relevant context from Wikipedia articles, and generates answers using large language models.
+This repository implements a voice-based Retrieval-Augmented Generation (RAG) system that accepts spoken queries in Indian languages, translates them to English, retrieves relevant information from Wikipedia articles, and generates grounded responses using a large language model.
 
 ## Overview
 
