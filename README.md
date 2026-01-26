@@ -52,12 +52,17 @@ This system implements an end-to-end voice-based RAG pipeline that:
 
 ### Data Flow
 
-1. **Ingestion**: Wikipedia articles are downloaded and stored as plaintext
-2. **Chunking**: Articles are split into 256-token chunks with 40-token overlap (~15.6%)
-3. **Embedding**: Chunks are embedded using `all-mpnet-base-v2`
-4. **Indexing**: Embeddings are stored in FAISS HNSW index
-5. **Query Processing**: User queries are embedded and searched against the index
-6. **Generation**: Retrieved context is combined with query and sent to LLM
+1. **Ingestion**: Wikipedia articles are downloaded using the official Wikipedia API (`wikipedia` Python library) and stored as plaintext. The API provides direct access to article content without needing web scraping or HTML parsing, making it simpler and more reliable than using search APIs and then extracting content.
+
+2. **Chunking**: Articles are split into 256-token chunks with 40-token overlap (~15.6%) using `tiktoken` for accurate tokenization. Chunks preserve semantic boundaries while ensuring continuity across splits.
+
+3. **Embedding**: Each chunk is embedded using `all-mpnet-base-v2` via the `sentence-transformers` library, generating 768-dimensional vectors that capture semantic meaning for retrieval.
+
+4. **Indexing**: Embeddings are stored in a FAISS HNSW index with metadata (chunk text, position) saved separately. The index is built once and persisted to disk for reuse.
+
+5. **Query Processing**: User queries (translated to English) are embedded using the same model, then searched against the FAISS index using approximate nearest neighbor search to retrieve top-k most similar chunks.
+
+6. **Generation**: Retrieved chunks are combined with the query using a RAG prompt template and sent to the Cohere LLM API, which generates the final answer based on the provided context.
 
 ## Design Justifications
 
@@ -77,11 +82,11 @@ Wikipedia articles often contain information that spans paragraph boundaries (e.
 
 ### Vector Database: FAISS HNSW
 
-FAISS was chosen for its simplicity - it runs entirely locally without requiring database servers, unlike ChromaDB or Weaviate which need separate services. HNSW indexing provides fast approximate nearest neighbor search (10-100x faster than exact search) with minimal accuracy loss (<5% recall difference). Parameters: `M=32` for bi-directional links, `ef_construction=200` for index quality, and `k=2` chunks retrieved per query.
+FAISS was chosen for its simplicity - it runs entirely locally without requiring database servers, unlike ChromaDB or Weaviate which need separate services. HNSW indexing provides fast approximate nearest neighbor search (10-100x faster than exact search) with minimal accuracy loss (<5% recall difference). 
 
 ### ASR Model: IndicConformer via Hugging Face
 
-The original NeMo implementation requires Linux and complex installation with CUDA toolkit and custom C++ extensions. The Hugging Face implementation uses standard `transformers` library and works across Windows, Linux, and macOS. The same model (`ai4bharat/indic-conformer-600m-multilingual`) is available on Hugging Face Hub with identical weights and architecture.
+The original NeMo implementation requires Linux and complex installation with CUDA toolkit and custom C++ extensions. The Hugging Face implementation uses standard `transformers` library and works across Windows, Linux, and macOS. The same model (`ai4bharat/indic-conformer-600m-multilingual`) is available on Hugging Face Hub with identical weights and architecture which is easier to setup and use which is why it is our choice.
 
 ### LLM: Cohere
 
@@ -290,28 +295,6 @@ rag_voice_chat/
 - **Query Processing**: ~2-5 seconds per query (ASR + translation + retrieval + LLM)
 - **Memory Usage**: ~2-4 GB for embeddings and FAISS index (depends on article size)
 - **ASR Model Loading**: ~30-60 seconds on first run (model download and initialization)
-
-## Future Improvements
-
-### Short-term
-1. **Multi-language Support**: Extend to support more Indian languages beyond Hindi
-2. **Better Chunking**: Implement semantic chunking to preserve topic boundaries
-3. **Caching**: Cache translations and embeddings to reduce API calls
-4. **Error Recovery**: Implement fallback mechanisms (e.g., text input if ASR fails)
-
-### Medium-term
-1. **Multiple Data Sources**: Support ingestion from PDFs, web pages, etc.
-2. **Hybrid Search**: Combine semantic search with keyword search for better recall
-3. **Conversation Memory**: Maintain context across multiple turns
-4. **Response Streaming**: Stream LLM responses for better UX
-
-### Long-term
-1. **Local LLM**: Replace Cohere API with local LLM (e.g., Llama 2, Mistral)
-2. **Fine-tuning**: Fine-tune embedding model on domain-specific data
-3. **Multi-modal**: Support image and video inputs
-4. **Production Deployment**: Add authentication, rate limiting, monitoring
-
-## License
 
 This is a prototype implementation for demonstration purposes.
 
