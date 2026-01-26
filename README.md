@@ -13,6 +13,9 @@ This system implements an end-to-end voice-based RAG pipeline that:
 5. **Generates answers** using Cohere LLM API
 6. **Presents results** in a clean, modern chat interface
 
+### Demo
+A short demo video showing the end-to-end voice-based RAG pipeline in action: [Watch demo video](https://drive.google.com/file/d/1Dh5og0mVFwHBwhH1P_BioXNARxXrfuG3/view?usp=sharing)
+
 ## Architecture
 
 ```
