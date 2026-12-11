@@ -27,6 +27,10 @@ ENV/
 data/
 *.faiss
 *.json
+!sources.json
+rv_documents/downloaded/
+*.mbox
+*.eml
 
 # Logs
 *.log

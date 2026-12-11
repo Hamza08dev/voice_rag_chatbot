@@ -3,9 +3,9 @@
 Wraps sentence-transformers library for generating embeddings from text.
 """
 
+import os
 import numpy as np
-from typing import List, Union
-from sentence_transformers import SentenceTransformer
+from typing import List
 from rag_voice_chat.config import EMBEDDING_MODEL
 
 
@@ -31,6 +31,11 @@ class Embedder:
         Models are automatically cached by sentence-transformers library.
         """
         try:
+            # Vaani uses the PyTorch backend. Prevent Transformers from probing
+            # an installed TensorFlow/Keras 3 stack, which it cannot import.
+            os.environ.setdefault("USE_TF", "0")
+            os.environ.setdefault("TRANSFORMERS_NO_TF", "1")
+            from sentence_transformers import SentenceTransformer
             self.model = SentenceTransformer(self.model_name)
         except Exception as e:
             raise RuntimeError(

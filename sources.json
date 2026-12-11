@@ -1,0 +1,18 @@
+[
+  {"name": "Academic Calendar AY 2026-27", "url": "https://rvu.edu.in/academic-calendar/academic-calendar-for-ay-2026-27/", "category": "academic_calendar"},
+  {"name": "Academic Calendar Archive", "url": "https://rvu.edu.in/academic-calendar/", "category": "academic_calendar"},
+  {"name": "PG Academic Calendar AY 2026-27", "url": "https://rvu.edu.in/academic-calendar/pg-academic-calendar-2026-27/", "category": "academic_calendar"},
+  {"name": "RVU Exam Office", "url": "https://rvu.edu.in/exam-office/", "category": "examinations"},
+  {"name": "SoCSE Homepage", "url": "https://socse.rvu.edu.in/", "category": "programme"},
+  {"name": "SoCSE Programmes", "url": "https://socse.rvu.edu.in/programmes_main/", "category": "programme"},
+  {"name": "BTech CSE", "url": "https://socse.rvu.edu.in/programmes/undergraduate-programmes/btech-hon-computer-science-and-engineering-program/", "category": "curriculum"},
+  {"name": "BTech Semester Courses", "url": "https://socse.rvu.edu.in/programmes/undergraduate-programmes/btech-hon-computer-science-and-engineering-program/b-tech-hons-semester-courses/", "category": "curriculum"},
+  {"name": "BSc Computer Science", "url": "https://socse.rvu.edu.in/programmes/undergraduate-programmes/b-sc-hons-computer-science/", "category": "curriculum"},
+  {"name": "BCA", "url": "https://socse.rvu.edu.in/programmes/undergraduate-programmes/b-c-a-hons/", "category": "curriculum"},
+  {"name": "Fee Structure AY 2026-27", "url": "https://rvu.edu.in/fee-structure/fee-structure-ay-2026-27/", "category": "fees"},
+  {"name": "Placements", "url": "https://rvu.edu.in/placements/", "category": "placements"},
+  {"name": "Student Grievance Redressal", "url": "https://rvu.edu.in/university-grievance-committees/students-grievances-redressal/", "category": "student_services"},
+  {"name": "Examination Policy", "url": "https://d2b6aloc836m7p.cloudfront.net/wp-content/uploads/2026/04/RVU-Examination-Policy.pdf", "category": "examinations"},
+  {"name": "Progression Policy", "url": "https://d2b6aloc836m7p.cloudfront.net/wp-content/uploads/2026/04/Progression-Policy.pdf", "category": "progression"},
+  {"name": "Frisking Policy", "url": "https://d2b6aloc836m7p.cloudfront.net/wp-content/uploads/2026/04/Frisking-Policy.pdf", "category": "examinations"}
+]

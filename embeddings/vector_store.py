@@ -7,8 +7,7 @@ import json
 import faiss
 import numpy as np
 from pathlib import Path
-from typing import List, Tuple, Optional
-from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 from rag_voice_chat.config import (
     FAISS_INDEX_PATH,
@@ -37,12 +36,12 @@ class VectorStore:
         self.index_path = index_path or FAISS_INDEX_PATH
         self.metadata_path = metadata_path or FAISS_METADATA_PATH
         self.index = None
-        self.chunks = []  # Store chunk texts for retrieval
+        self.chunks: List[Dict[str, Any]] = []
         self.embedding_dim = None
     
     def create_index(
         self,
-        chunks: List[str],
+        chunks: List[Union[str, Dict[str, Any]]],
         embedder: Embedder,
         index_type: str = FAISS_INDEX_TYPE
     ) -> None:
@@ -57,7 +56,12 @@ class VectorStore:
             raise ValueError("Cannot create index from empty chunks list")
         
         print(f"Generating embeddings for {len(chunks)} chunks...")
-        embeddings = embedder.embed_batch(chunks)
+        records = [
+            item if isinstance(item, dict) else {"text": item}
+            for item in chunks
+        ]
+        texts = [record["text"] for record in records]
+        embeddings = embedder.embed_batch(texts)
         
         self.embedding_dim = embeddings.shape[1]
         num_vectors = embeddings.shape[0]
@@ -68,7 +72,9 @@ class VectorStore:
         # Create FAISS index
         if index_type == "HNSW":
             # HNSW index for approximate nearest neighbor search
-            index = faiss.IndexHNSWFlat(self.embedding_dim, FAISS_HNSW_M)
+            index = faiss.IndexHNSWFlat(
+                self.embedding_dim, FAISS_HNSW_M, faiss.METRIC_INNER_PRODUCT
+            )
             index.hnsw.efConstruction = FAISS_HNSW_EF_CONSTRUCTION
             index.hnsw.efSearch = 32  # Default search parameter
         elif index_type == "Flat":
@@ -82,7 +88,7 @@ class VectorStore:
         index.add(embeddings.astype('float32'))
         
         self.index = index
-        self.chunks = chunks
+        self.chunks = records
         
         # Save index and metadata
         self._save_index()
@@ -131,7 +137,10 @@ class VectorStore:
         with open(self.metadata_path, "r", encoding="utf-8") as f:
             metadata = json.load(f)
         
-        self.chunks = metadata["chunks"]
+        self.chunks = [
+            item if isinstance(item, dict) else {"text": item}
+            for item in metadata["chunks"]
+        ]
         self.embedding_dim = metadata["embedding_dim"]
         
         print(f"Loaded index with {len(self.chunks)} chunks")
@@ -141,7 +150,7 @@ class VectorStore:
         query: str,
         embedder: Embedder,
         k: int = FAISS_SEARCH_K
-    ) -> List[Tuple[str, float]]:
+    ) -> List[Tuple[Dict[str, Any], float]]:
         """Search for similar chunks to a query.
         
         Args:

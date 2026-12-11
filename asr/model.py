@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Optional
 import numpy as np
 
-from rag_voice_chat.config import ASR_LANGUAGE, ASR_MODEL_NAME, ASR_DECODER
+from rag_voice_chat.config import ASR_LANGUAGE, ASR_MODEL_NAME, ASR_DECODER, SUPPORTED_LANGUAGES
 
 
 class ASRModel:
@@ -126,6 +126,11 @@ class ASRModel:
         try:
             # Use specified language or default
             lang = language or self.language
+            if lang not in SUPPORTED_LANGUAGES:
+                raise ValueError(
+                    f"Unsupported ASR language '{lang}'. "
+                    f"Choose from {', '.join(SUPPORTED_LANGUAGES)}."
+                )
             dec = decoder or self.decoder
             
             # Use soundfile instead of torchaudio to avoid Windows compatibility issues
@@ -204,5 +209,4 @@ def load_audio_file(audio_path: str) -> np.ndarray:
             "librosa library required for audio processing. "
             "Install with: pip install librosa"
         )
-
 

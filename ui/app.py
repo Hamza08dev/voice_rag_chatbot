@@ -50,7 +50,8 @@ def initialize_pipeline() -> RAGPipeline:
 def process_audio(
     audio: Optional[Tuple[int, np.ndarray]],
     history: list,
-    pipeline: RAGPipeline
+    pipeline: RAGPipeline,
+    language: str = "hi",
     ) -> list:
     """Process audio input and return response.
     
@@ -83,7 +84,7 @@ def process_audio(
             tmp_path = tmp_file.name
             sf.write(tmp_path, audio_data, sample_rate)
         
-        answer = pipeline.process_audio(tmp_path)
+        answer = pipeline.process_audio(tmp_path, language=language)
         Path(tmp_path).unlink()
         
         formatted_history.append({"role": "user", "content": "🎤 [Audio]"})
@@ -101,7 +102,8 @@ def process_audio(
 def process_text(
     message: str,
     history: list,
-    pipeline: RAGPipeline
+    pipeline: RAGPipeline,
+    language: str = "en",
 ) -> Tuple[list, str]:
     """Process text input and return response.
     
@@ -128,7 +130,7 @@ def process_text(
             formatted_history.append({"role": "assistant", "content": item[1]})
     
     try:
-        answer = pipeline.process_text(message)
+        answer = pipeline.process_text(message, language=language)
         
         formatted_history.append({"role": "user", "content": message})
         formatted_history.append({"role": "assistant", "content": answer})
@@ -167,9 +169,9 @@ def create_ui() -> gr.Blocks:
     with gr.Blocks(css=css, theme=gr.themes.Soft()) as demo:
         gr.Markdown(
             """
-            # 🎤 Voice-Enabled RAG Chatbot
+            # 🎤 Vaani — RVU SoCSE Assistant
             
-            Ask questions using voice or text. The system will search Wikipedia articles and provide answers.
+            Ask RV University SoCSE questions in English, Hindi, or Kannada using voice or text.
             """,
             elem_classes="header"
         )
@@ -185,6 +187,11 @@ def create_ui() -> gr.Blocks:
         history_state = gr.State(value=[])
         
         with gr.Row():
+            language_input = gr.Dropdown(
+                choices=[("English", "en"), ("Hindi", "hi"), ("Kannada", "kn")],
+                value="en",
+                label="Response language",
+            )
             audio_input = gr.Audio(
                 label="🎤 Record or Upload Audio",
                 type="numpy",
@@ -205,19 +212,19 @@ def create_ui() -> gr.Blocks:
         
         audio_btn.click(
             fn=process_audio,
-            inputs=[audio_input, history_state, pipeline_state],
+            inputs=[audio_input, history_state, pipeline_state, language_input],
             outputs=[chatbot]
         )
         
         text_btn.click(
             fn=process_text,
-            inputs=[text_input, history_state, pipeline_state],
+            inputs=[text_input, history_state, pipeline_state, language_input],
             outputs=[chatbot, text_input]
         )
         
         text_input.submit(
             fn=process_text,
-            inputs=[text_input, history_state, pipeline_state],
+            inputs=[text_input, history_state, pipeline_state, language_input],
             outputs=[chatbot, text_input]
         )
         

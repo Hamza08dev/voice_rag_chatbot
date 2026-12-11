@@ -153,3 +153,45 @@ Visit `http://localhost:7860` in your browser.
 ---
 
 **Happy chatting! 🎤💬**
+# Vaani MVP (RVU SoCSE)
+
+Vaani adapts this voice RAG pipeline for official RV University School of Computer
+Science and Engineering information. It indexes PDFs in `rv_documents/` and the
+approved URLs in [`sources.json`](./sources.json), preserving source metadata and
+page numbers for citations.
+
+## Indexing
+
+Install dependencies, set `SARVAM_API_KEY` and `COHERE_API_KEY`, then run:
+
+```powershell
+python -m pip install -r requirements.txt
+python scripts\build_index.py
+```
+
+The embedding path uses PyTorch and disables TensorFlow/Keras probing, so installing
+the optional `tf-keras` compatibility package is not required for indexing.
+
+Use `python scripts\build_index.py --local-only` when offline. Add supported PDFs,
+DOCX, TXT, HTML, or CSV files under `rv_documents/`, or add an approved RVU/SoCSE
+URL to `sources.json`, then rerun the command. A failed web source does not replace
+the previous index; downloaded web documents are kept in `rv_documents\downloaded\`.
+
+## Running
+
+```powershell
+python scripts\run_asr_service.py
+python scripts\run_ui.py
+```
+
+The UI supports English, Hindi, and Kannada selection. Kannada and Hindi answers
+require a working Sarvam API key; ASR language support depends on the installed
+IndicConformer checkpoint and is not inferred as measured quality.
+
+## Evaluation
+
+`evaluation\test_cases.json` contains 30 representative cases (10 per language).
+Record actual retrieved sources and answers in JSONL, then use
+`evaluation.metrics.retrieval_metrics` for Recall@5/MRR. WER requires human-verified
+reference transcripts and can be calculated with `evaluation.wer.compute`. No
+metrics are reported until those inputs are supplied and measured.

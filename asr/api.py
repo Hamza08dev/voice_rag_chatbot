@@ -57,7 +57,10 @@ async def root():
 
 
 @app.post("/transcribe", response_model=TranscriptionResponse)
-async def transcribe_endpoint(audio: UploadFile = File(...)):
+async def transcribe_endpoint(
+    audio: UploadFile = File(...),
+    language: str = "hi",
+):
     """Transcribe audio file to text.
     
     Args:
@@ -99,7 +102,9 @@ async def transcribe_endpoint(audio: UploadFile = File(...)):
                         detail="ASR model not loaded. Please check server logs."
                     )
                 
-                transcribed_text = asr_model.transcribe(tmp_file_path)
+                transcribed_text = asr_model.transcribe(
+                    tmp_file_path, language=language
+                )
                 
                 return TranscriptionResponse(
                     text=transcribed_text,

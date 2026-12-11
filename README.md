@@ -1,17 +1,22 @@
-# Voice-Enabled RAG Chatbot
+# Vaani — Multilingual RV University SoCSE Assistant
 
-This repository implements a voice-based Retrieval-Augmented Generation (RAG) system that accepts spoken queries in Indian languages, translates them to English, retrieves relevant information from Wikipedia articles, and generates grounded responses using a large language model.
+Vaani is a multilingual, voice-enabled Retrieval-Augmented Generation (RAG)
+assistant for RV University's School of Computer Science and Engineering (SoCSE).
+It accepts text and speech queries in English, Hindi, and Kannada, retrieves
+information from official university sources, and generates grounded answers with
+source citations.
 
 ## Overview
 
 This system implements an end-to-end voice-based RAG pipeline that:
 
-1. **Accepts voice input** in Indian languages (Hindi by default)
+1. **Accepts voice or text input** in English, Hindi, and Kannada
 2. **Transcribes audio** using IndicConformer ASR models via Hugging Face
-3. **Translates** transcribed text to English using Sarvam AI
-4. **Retrieves relevant context** from Wikipedia articles using FAISS vector search
+3. **Translates** only when required using Sarvam AI
+4. **Retrieves relevant context** from RVU/SoCSE PDFs and approved webpages using FAISS
 5. **Generates answers** using Cohere LLM API
-6. **Presents results** in a clean, modern chat interface
+6. **Presents citations** with source names and PDF page numbers where available
+7. **Returns responses** through the Gradio interface
 
 ## Demo
 A short demo video showing the end-to-end voice-based RAG pipeline in action: [Watch demo video](https://youtu.be/9qoRnADQV1Y)
@@ -31,14 +36,15 @@ A short demo video showing the end-to-end voice-based RAG pipeline in action: [W
        │
        ▼
 ┌─────────────────┐
-│   Translation   │  (Sarvam AI)
-│   (Hindi→Eng)   │
+│   Translation   │  (Sarvam AI, when needed)
+│ English/Hindi/ │
+│ Kannada         │
 └──────┬──────────┘
        │
        ▼
 ┌─────────────────┐
-│  Vector Search  │  (FAISS HNSW)
-│  (Top-2 chunks) │
+│  Vector Search  │  (FAISS HNSW, top-5)
+│  + metadata     │
 └──────┬──────────┘
        │
        ▼
@@ -55,15 +61,21 @@ A short demo video showing the end-to-end voice-based RAG pipeline in action: [W
 
 ### Data Flow
 
-1. **Ingestion**: Wikipedia articles are downloaded using the official Wikipedia API (`wikipedia` Python library) and stored as plaintext. The API provides direct access to article content without needing web scraping or HTML parsing, making it simpler and more reliable than using search APIs and then extracting content.
+1. **Ingestion**: Supported documents in `rv_documents/` are discovered automatically.
+   The source registry in `sources.json` also supports approved RVU and SoCSE
+   webpages and official PDF URLs.
 
 2. **Chunking**: Articles are split into 256-token chunks with 40-token overlap (~15.6%) using `tiktoken` for accurate tokenization. Chunks preserve semantic boundaries while ensuring continuity across splits.
 
 3. **Embedding**: Each chunk is embedded using `all-mpnet-base-v2` via the `sentence-transformers` library, generating 768-dimensional vectors that capture semantic meaning for retrieval.
 
-4. **Indexing**: Embeddings are stored in a FAISS HNSW index with metadata (chunk text, position) saved separately. 
+4. **Indexing**: Embeddings are stored in a FAISS HNSW index using normalized
+   inner-product similarity, equivalent to cosine similarity. Chunk metadata
+   includes source name, URL, document ID, page number, category, and text.
 
-5. **Query Processing**: User queries (translated to English) are embedded using the same model, then searched against the FAISS index using approximate nearest neighbor search to retrieve top-k most similar chunks.
+5. **Query Processing**: English queries are embedded directly. Hindi and Kannada
+   queries are translated for retrieval, while the original language is retained
+   for the final response.
 
 6. **Generation**: Retrieved chunks are combined with the query using a RAG prompt template and sent to the Cohere LLM API.
 
@@ -220,15 +232,20 @@ Verify installation: `ffmpeg -version`
 
 ### Setup Knowledge Base
 
-1. **Download a Wikipedia article:**
-   ```bash
-   python scripts/ingest_wikipedia.py "Artificial Intelligence"
-   ```
+Build the initial index from the local RVU PDFs and configured official sources:
 
-2. **Build the vector index:**
-   ```bash
-   python scripts/build_index.py
-   ```
+```bash
+python scripts/build_index.py
+```
+
+For an offline build using only local documents:
+
+```powershell
+python scripts\build_index.py --local-only
+```
+
+Add supported PDFs, DOCX, TXT, HTML, or CSV files to `rv_documents/`, or add
+approved URLs to `sources.json`, then rerun the command.
 
 ### Run the Application
 
@@ -248,8 +265,9 @@ Visit `http://localhost:7860` in your browser.
 
 ### Usage
 
-- **Voice**: Click 🎤 Record, speak in Hindi (or other Indian language), then Process Audio
-- **Text**: Type your question and press Enter
+- **Voice**: Click 🎤 Record, select English, Hindi, or Kannada, then process audio
+- **Text**: Select a response language, type a question, and press Enter
+- **Citations**: Answers include source identifiers such as `[S1]` and page numbers
 
 ---
 
@@ -266,7 +284,9 @@ rag_voice_chat/
 │       ├── index.faiss          # FAISS vector index
 │       └── metadata.json         # Chunk metadata
 ├── ingestion/
-│   └── wiki_search.py           # Wikipedia search & extraction
+│   ├── sources.py               # Local PDF and approved URL ingestion
+│   ├── chunking.py              # Token chunking
+│   └── wiki_search.py           # Legacy Wikipedia ingestion
 ├── embeddings/
 │   ├── embedder.py              # Sentence transformer wrapper
 │   └── vector_store.py          # FAISS index management
@@ -287,19 +307,78 @@ rag_voice_chat/
 │   ├── run_asr_service.py      # CLI: Start ASR service
 │   └── run_ui.py               # CLI: Start Gradio UI
 ├── config.py                   # Centralized configuration
+├── sources.json                 # Approved RVU/SoCSE source registry
+├── evaluation/
+│   ├── test_cases.json          # 30 multilingual evaluation cases
+│   ├── metrics.py               # Recall@5 and MRR helpers
+│   └── wer.py                   # Language-wise WER helper
 ├── requirements.txt            # Python dependencies
 ├── .env.example                # Environment variables template
 └── README.md                   # This file
 ```
 
+## Validation and Test Cases
+
+The following implementation checks passed:
+
+| Test | Result |
+|---|---|
+| Compile all Python modules with `python -m py_compile` | Passed |
+| Import ASR, UI, ingestion, and index-builder entry points | Passed |
+| Discover and extract local RVU PDFs | Passed |
+| Build a local FAISS index from university documents | Passed |
+| Retrieve metadata including source name and page number | Passed |
+| Verify HNSW inner-product similarity configuration | Passed |
+| Validate `sources.json` and the evaluation dataset as JSON | Passed |
+
+The initial local build produced 153 metadata-aware chunks. Representative
+evaluation cases include:
+
+- English: “What are the examination rules?”
+- Hindi: “CIE और SEE क्या हैं?”
+- Kannada: “ಕೋರ್ಸ್ ನೋಂದಣಿ ಹೇಗೆ ಮಾಡುವುದು?”
+
+The evaluation set contains 30 representative questions: 10 English, 10 Hindi, and 10 Kannada,
+covering examination rules, progression, attendance, CIE/SEE, course
+registration, calendars, curriculum, fees, student support, and grievances.
+These cases are stored in `evaluation/test_cases.json`. Automated WER,
+grounded-answer accuracy, and retrieval scores require recorded predictions and
+human-verified transcripts; no unmeasured quality score is claimed here.
+
+## Failure Analysis and Known Limitations
+
+- **Unreadable source pages:** Some pages in `Progression-Policy.pdf` and
+  `Frisking-Policy.pdf` are image-only/scanned PDFs. Normal text extraction/OCR
+  cannot reliably read them, so the ingestion process reports those pages and
+  does not index empty text. Answers requiring those pages may therefore state
+  that the information is unavailable.
+- **ASR errors:** Accents, background noise, code-switching, and university
+  terminology can cause transcription errors. A human-verified audio set is
+  required before reporting language-wise WER.
+- **Translation errors:** Translating policy terms, course codes, CIE, SEE, and
+  semester names can affect retrieval. English queries bypass translation.
+- **Retrieval failures:** Missing or outdated source documents can produce
+  incomplete answers. The assistant is instructed to admit insufficient context
+  rather than invent policy details.
+- **Citation failures:** Citations are generated from retrieved metadata, but
+  incorrect retrieval can still surface an irrelevant official source.
+- **External service failures:** Sarvam, Cohere, Hugging Face, and the ASR
+  service may fail due to missing keys, rate limits, model access, network
+  connectivity, or hardware constraints.
+- **Language coverage:** Hindi and Kannada quality depends on the configured
+  ASR and translation model capabilities. Kannada quality has not been certified
+  with a measured WER result in this repository.
+- **TTS:** Speech output is modular but is not yet enabled as a measured,
+  production-ready feature for every supported language.
+
 ## Performance Notes
 
-- **Index Building**: ~1-2 minutes for a typical Wikipedia article (depends on article length)
+- **Index Building**: Depends on the number and size of local PDFs and configured webpages
 - **Query Processing**: ~2-5 seconds per query (ASR + translation + retrieval + LLM)
 - **Memory Usage**: ~2-4 GB for embeddings and FAISS index (depends on article size)
 - **ASR Model Loading**: ~30-60 seconds on first run (model download and initialization)
 
-This is a prototype implementation for demonstration purposes.
+This is an MVP implementation for demonstration and evaluation purposes.
 
 ## Acknowledgments
 

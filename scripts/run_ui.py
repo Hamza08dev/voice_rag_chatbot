@@ -4,8 +4,8 @@
 import sys
 from pathlib import Path
 
-# Add parent directory to path
-sys.path.insert(0, str(Path(__file__).parent.parent.parent))
+# Add the repository root to the import path when run as a file.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from rag_voice_chat.ui.app import main
 
